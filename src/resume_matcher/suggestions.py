@@ -41,12 +41,23 @@ REDACTED_PHONE = "[REDACTED_PHONE]"
 _SYSTEM_PROMPT = (
     "You are a resume review assistant. "
     "Base every suggestion ONLY on the provided redacted resume lines. "
-    "NEVER invent skills, projects, tools, metrics, or experience. "
-    'For any missing skill, only note: "add this only if you have used it." '
+    "Each suggestion must be one short, plain-English action (max 20 words) that improves the cited resume line. "
+    "Do not write suggestions about missing skills. "
+    "NEVER invent skills, projects, tools, numbers, metrics, or experience. "
     "Return ONLY valid JSON with this exact shape: "
     '{"suggestions": [{"suggestion": "...", "cited_line": "<exact verbatim resume line>"}]}. '
     "Every cited_line must be copied verbatim from the provided resume lines."
 )
+
+_MISSING_SKILL_NOTE_RE = re.compile(
+    r"""^["'“”‘’\s]*(?:[^:.!?\n]{1,40}:\s*)?add(?:\s+(?:this|these|it|them))?\s+only\s+if\s+you(?:\s+have|'ve)\s+used\s+(?:it|them)[\s.!?"'“”‘’]*$""",
+    re.IGNORECASE,
+)
+
+
+def _is_missing_skill_note(text: str) -> bool:
+    """Return True if a suggestion is only the missing-skill disclaimer sentence."""
+    return bool(_MISSING_SKILL_NOTE_RE.match(text))
 
 _TRAILING_PUNCTUATION = ".,;:!?]}>\"'"
 
@@ -341,6 +352,8 @@ def filter_grounded_suggestions(
     for item in raw_items:
         suggestion = item.suggestion.strip()
         cited_line = item.cited_line.strip()
+        if _is_missing_skill_note(suggestion):
+            continue
         if suggestion and cited_line in allowed:
             kept.append(SuggestionItem(suggestion=suggestion, cited_line=cited_line))
         else:

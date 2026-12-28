@@ -78,17 +78,21 @@ export function MatchBreakdown({ result }: MatchBreakdownProps) {
           )}
 
           {Array.isArray(result.suggestions) && result.suggestions.length > 0 ? (
-            result.suggestions.map((item, idx) => (
-              <div key={idx} className="suggestion-item">
-                <p className="suggestion-text">{item.suggestion}</p>
-                <span className="suggestion-cite">cites: {item.cited_line}</span>
-              </div>
-            ))
+            <ol className="suggestions-list">
+              {result.suggestions.map((item, idx) => (
+                <li key={idx} className="suggestion-item">
+                  <p className="suggestion-text">
+                    <span className="suggestion-num">{idx + 1}.</span> {item.suggestion}
+                  </p>
+                  <span className="suggestion-cite">
+                    From your resume: {item.cited_line}
+                  </span>
+                </li>
+              ))}
+            </ol>
           ) : (
             !suggestionsNotice && (
-              <p className="panel-empty">
-                No verified suggestions were returned for this match.
-              </p>
+              <p className="panel-empty">No wording changes suggested.</p>
             )
           )}
 

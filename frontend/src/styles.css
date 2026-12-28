@@ -557,11 +557,20 @@ textarea:disabled {
   color: var(--color-text-muted);
 }
 
+.suggestions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .suggestion-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-top: 8px;
+  gap: 6px;
+  padding-top: 12px;
   border-top: 1px solid var(--color-border);
 }
 
@@ -572,13 +581,22 @@ textarea:disabled {
 
 .suggestion-text {
   margin: 0;
-  line-height: 1.5;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--color-text);
   overflow-wrap: anywhere;
+}
+
+.suggestion-num {
+  font-family: var(--font-mono);
+  color: var(--color-info);
+  margin-right: 4px;
 }
 
 .suggestion-cite {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--color-text-muted);
   overflow-wrap: anywhere;

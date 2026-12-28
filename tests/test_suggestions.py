@@ -227,6 +227,43 @@ def test_filter_grounded_suggestions_direct() -> None:
     assert discarded == 1
 
 
+def test_system_prompt_requests_short_plain_actions_and_excludes_missing_skills() -> None:
+    prompt_lower = _SYSTEM_PROMPT.lower()
+    assert "max 20 words" in prompt_lower
+    assert "plain-english action" in prompt_lower
+    assert "do not write suggestions about missing skills" in prompt_lower
+    assert "skills" in prompt_lower
+    assert "tools" in prompt_lower
+    assert "numbers" in prompt_lower
+    assert "experience" in prompt_lower
+    assert "add this only if you have used it" not in prompt_lower
+
+
+def test_filter_drops_missing_skill_note_without_incrementing_discarded_count() -> None:
+    line = "Built Python FastAPI APIs."
+    provider = FakeSuggestionProvider(
+        suggestions=[
+            SuggestionItem("add this only if you have used it.", line),
+            SuggestionItem('"Add this only if you have used it"', line),
+            SuggestionItem("Kubernetes: add this only if you have used it.", line),
+            SuggestionItem("Add these only if you've used them!", line),
+            SuggestionItem("Name the endpoint type to clarify scope.", line),
+        ]
+    )
+
+    result = generate_grounded_suggestions(
+        [line],
+        "Backend role",
+        _sample_match_result(),
+        provider,
+    )
+
+    assert result.suggestions == [
+        SuggestionItem("Name the endpoint type to clarify scope.", line)
+    ]
+    assert result.discarded_count == 0
+
+
 def test_missing_skill_guidance_format() -> None:
     guidance = build_missing_skill_guidance(["Kubernetes", "Terraform"])
     assert guidance == [

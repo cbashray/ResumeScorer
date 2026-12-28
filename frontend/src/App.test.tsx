@@ -278,15 +278,68 @@ describe("Resume Scorer App", () => {
     const suggestionsSection = screen.getByRole("region", {
       name: /^Suggestions$/i,
     });
+    const listItems = within(suggestionsSection).getAllByRole("listitem");
+    expect(listItems).toHaveLength(1);
+    const actionEl = within(listItems[0]).getByText(/Move your ETL pipeline bullet higher/i);
+    const citeEl = within(listItems[0]).getByText(
+      "From your resume: Developed Python ETL scripts processing 10k rows daily.",
+    );
+    expect(actionEl).toHaveTextContent(
+      "1. Move your ETL pipeline bullet higher to highlight Python data work.",
+    );
     expect(
-      within(suggestionsSection).getByText(
-        "cites: Developed Python ETL scripts processing 10k rows daily.",
-      ),
-    ).toBeInTheDocument();
+      actionEl.compareDocumentPosition(citeEl) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(within(suggestionsSection).getByText(/1 suggestion was discarded/i)).toBeInTheDocument();
 
     const missingSection = screen.getByRole("region", { name: /Missing Skills/i });
     expect(within(missingSection).getByText("Docker")).toBeInTheDocument();
+    expect(
+      screen.getAllByText("Add these only if you have used them."),
+    ).toHaveLength(1);
+  });
+
+  it("shows empty suggestions message when no wording changes remain", async () => {
+    const matchWithEmptySuggestions: MatchResponse = {
+      match_score: 70.0,
+      skill_score: 60.0,
+      embedding_score: 85.0,
+      matched_skills: ["Python"],
+      missing_skills: ["Docker"],
+      supporting_lines: {
+        Python: ["Developed Python ETL scripts processing 10k rows daily."],
+      },
+      suggestions: [],
+      missing_skill_guidance: [
+        {
+          skill: "Docker",
+          message: "Docker: add this only if you have used it.",
+        },
+      ],
+      suggestions_provider: "openai",
+      discarded_suggestions_count: 0,
+    };
+
+    fetchMock.mockImplementation(async (input) => {
+      if (input === "/api/health") return jsonResponse(DEFAULT_HEALTH);
+      if (input === "/api/match") return jsonResponse(matchWithEmptySuggestions);
+      throw new Error(`Unexpected fetch: ${String(input)}`);
+    });
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole("checkbox", { name: /Include LLM suggestions/i }));
+    await user.upload(screen.getByLabelText(/Resume PDF/i), makePdfFile());
+    await user.type(screen.getByRole("textbox", { name: /Job description/i }), "Need Python and Docker.");
+    await user.click(screen.getByRole("button", { name: /Run match/i }));
+
+    const suggestionsSection = await screen.findByRole("region", {
+      name: /^Suggestions$/i,
+    });
+    expect(
+      within(suggestionsSection).getByText("No wording changes suggested."),
+    ).toBeInTheDocument();
     expect(
       screen.getAllByText("Add these only if you have used them."),
     ).toHaveLength(1);
